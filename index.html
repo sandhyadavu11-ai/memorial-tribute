@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Living Memorial - Global Tribute</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Lora', serif;
+            background: #000;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            background: linear-gradient(135deg, #0a1628 0%, #1a3a52 50%, #0f2233 100%);
+        }
+
+        /* Video Section */
+        .video-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: #000;
+            border-right: 3px solid #d4af37;
+        }
+
+        .video-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px 25px;
+            border-radius: 50px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        button {
+            background: #c41e3a;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover:not(:disabled) {
+            background: #1a3a52;
+            transform: scale(1.05);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .progress-bar {
+            width: 150px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #d4af37;
+            width: 0%;
+        }
+
+        .time-display {
+            color: #d4af37;
+            font-size: 0.9rem;
+            min-width: 70px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        /* Sidebar Section */
+        .sidebar {
+            width: 380px;
+            background: rgba(245, 241, 232, 0.98);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: -4px 0 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .sidebar-header {
+            background: linear-gradient(135deg, #1a3a52 0%, #3d5a73 100%);
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+            border-bottom: 3px solid #d4af37;
+        }
+
+        .sidebar-header h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.6rem;
+            margin-bottom: 0.3rem;
+            letter-spacing: 1px;
+        }
+
+        .sidebar-header p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .form-section {
+            padding: 1.5rem;
+            background: rgba(212, 175, 55, 0.08);
+            border-bottom: 2px solid #d4af37;
+        }
+
+        .form-section h3 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.2rem;
+            color: #1a3a52;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.4rem;
+            color: #1a3a52;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #3d5a73;
+            border-radius: 4px;
+            font-family: 'Lora', serif;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #d4af37;
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: #c41e3a;
+            color: white;
+            padding: 0.9rem;
+            border: none;
+            border-radius: 4px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            background: #1a3a52;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(196, 30, 58, 0.3);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .memorials-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+
+        .memorials-section h3 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.2rem;
+            color: #1a3a52;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .memorial-item {
+            background: white;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 6px;
+            border-left: 4px solid #c41e3a;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .memorial-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #c41e3a;
+            margin-bottom: 0.3rem;
+        }
+
+        .memorial-detail {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 0.2rem;
+            line-height: 1.4;
+        }
+
+        .memorial-branch {
+            font-size: 0.8rem;
+            background: rgba(212, 175, 55, 0.15);
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 3px;
+            color: #c41e3a;
+            font-weight: 600;
+            margin-top: 0.4rem;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            padding: 1.5rem;
+            font-style: italic;
+        }
+
+        .loading {
+            text-align: center;
+            color: #1a3a52;
+            padding: 1rem;
+            font-weight: 500;
+        }
+
+        .error-message {
+            background: #fee;
+            border: 2px solid #c41e3a;
+            color: #c41e3a;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .success-message {
+            background: #efe;
+            border: 2px solid #2d5a2d;
+            color: #2d5a2d;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            animation: slideDown 0.4s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-10px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .info-banner {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            color: white;
+            text-align: center;
+        }
+
+        .banner-text {
+            font-size: 0.9rem;
+            color: #d4af37;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .memorial-count {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #d4af37;
+            padding: 0.8rem 1.5rem;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* Scrollbar styling */
+        .memorials-section::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .memorials-section::-webkit-scrollbar-track {
+            background: rgba(212, 175, 55, 0.1);
+        }
+
+        .memorials-section::-webkit-scrollbar-thumb {
+            background: #c41e3a;
+            border-radius: 3px;
+        }
+
+        .memorials-section::-webkit-scrollbar-thumb:hover {
+            background: #1a3a52;
+        }
+
+        @media (max-width: 1024px) {
+            .app-container {
+                flex-direction: column;
+            }
+
+            .video-section {
+                flex: 1;
+                border-right: none;
+                border-bottom: 3px solid #d4af37;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-height: 40%;
+            }
+
+            .memorial-count {
+                top: 60px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                max-height: 50%;
+            }
+
+            .sidebar-header {
+                padding: 1rem;
+            }
+
+            .sidebar-header h2 {
+                font-size: 1.3rem;
+            }
+
+            .form-section,
+            .memorials-section {
+                padding: 1rem;
+            }
+
+            button {
+                padding: 8px 15px;
+                font-size: 0.85rem;
+            }
+
+            .memorial-count {
+                font-size: 0.8rem;
+                padding: 0.6rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Video Section -->
+        <div class="video-section">
+            <div class="info-banner">
+                <div class="banner-text">🇺🇸 Living Memorial - A Global Tribute 🇺🇸</div>
+            </div>
+            <div class="memorial-count" id="memorialCount">Loading...</div>
+            <canvas class="video-canvas" id="memorialCanvas"></canvas>
+            <div class="controls">
+                <button id="playBtn" onclick="togglePlay()">▶ Play</button>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="time-display" id="timeDisplay">0:00</div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>Add a Name</h2>
+                <p>Honor someone who served</p>
+            </div>
+
+            <div class="form-section">
+                <h3>📝 New Memorial</h3>
+                
+                <div id="messageContainer"></div>
+
+                <form id="memorialForm" onsubmit="submitMemorial(event)">
+                    <div class="form-group">
+                        <label for="name">Full Name *</label>
+                        <input type="text" id="name" required placeholder="e.g., John Michael Smith">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="branch">Military Branch *</label>
+                        <select id="branch" required>
+                            <option value="">Select branch</option>
+                            <option value="U.S. Army">U.S. Army</option>
+                            <option value="U.S. Marine Corps">U.S. Marine Corps</option>
+                            <option value="U.S. Navy">U.S. Navy</option>
+                            <option value="U.S. Air Force">U.S. Air Force</option>
+                            <option value="U.S. Coast Guard">U.S. Coast Guard</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rank">Rank/Service Title</label>
+                        <input type="text" id="rank" placeholder="e.g., Major, Petty Officer">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="hometown">Hometown</label>
+                        <input type="text" id="hometown" placeholder="City, State">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="story">Brief Story (optional)</label>
+                        <textarea id="story" placeholder="Share a memory or why this person mattered..."></textarea>
+                    </div>
+
+                    <button type="submit" class="submit-btn" id="submitBtn">✚ Add to Memorial</button>
+                </form>
+            </div>
+
+            <div class="memorials-section">
+                <h3>📋 Recent Tributes</h3>
+                <div id="memorialsList" class="loading">Loading tributes...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEGAL MODALS -->
+    <!-- Privacy Policy Modal -->
+    <div id="privacyModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; overflow-y:auto; padding:2rem;">
+        <div style="background:white; max-width:800px; margin:2rem auto; padding:2rem; border-radius:8px; font-family:'Lora',serif;">
+            <button onclick="closeModal('privacyModal')" style="float:right; background:#c41e3a; color:white; border:none; padding:0.5rem 1rem; border-radius:4px; cursor:pointer; font-weight:bold;">✕ Close</button>
+            <h2 style="font-family:'Cormorant Garamond',serif; color:#1a3a52; margin-bottom:1rem;">Privacy Policy</h2>
+            
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">Information We Collect</h3>
+            <p>This memorial tribute collects only information you voluntarily submit:</p>
+            <ul style="margin-left:1.5rem;">
+                <li><strong>Name</strong> of the person being honored (required)</li>
+                <li><strong>Military Branch</strong> (required)</li>
+                <li><strong>Rank/Service Title</strong> (optional)</li>
+                <li><strong>Hometown</strong> (optional)</li>
+                <li><strong>Brief Story/Tribute</strong> (optional)</li>
+                <li><strong>Submission Date</strong> (automatically recorded)</li>
+            </ul>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">Information We DO NOT Collect</h3>
+            <ul style="margin-left:1.5rem;">
+                <li>Email addresses</li>
+                <li>Phone numbers</li>
+                <li>IP addresses</li>
+                <li>Cookies or tracking information</li>
+                <li>Location data</li>
+                <li>Social Security numbers</li>
+                <li>Any personal identifying information</li>
+            </ul>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">Data Storage</h3>
+            <p>Your submissions are stored securely on Supabase with encrypted data storage and automatic backups.</p>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">Data Retention</h3>
+            <p>Once submitted, your memorial tribute will be displayed <strong>permanently</strong>. We make no guarantees about removal of submissions.</p>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">Consent</h3>
+            <p>By submitting information, you consent to public display worldwide and permanent storage.</p>
+        </div>
+    </div>
+
+    <!-- Terms of Service Modal -->
+    <div id="termsModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; overflow-y:auto; padding:2rem;">
+        <div style="background:white; max-width:800px; margin:2rem auto; padding:2rem; border-radius:8px; font-family:'Lora',serif;">
+            <button onclick="closeModal('termsModal')" style="float:right; background:#c41e3a; color:white; border:none; padding:0.5rem 1rem; border-radius:4px; cursor:pointer; font-weight:bold;">✕ Close</button>
+            <h2 style="font-family:'Cormorant Garamond',serif; color:#1a3a52; margin-bottom:1rem;">Terms of Service</h2>
+            
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">1. Acceptable Use</h3>
+            <p>By submitting a memorial, you agree to:</p>
+            <ul style="margin-left:1.5rem;">
+                <li>Honor those who served in the military</li>
+                <li>Submit truthful, respectful information</li>
+                <li>Use this site only for its intended memorial purpose</li>
+            </ul>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">2. Content Standards</h3>
+            <p>Your submission must not contain:</p>
+            <ul style="margin-left:1.5rem;">
+                <li>Hate speech, harassment, or discrimination</li>
+                <li>Spam or promotional content</li>
+                <li>Graphic, violent, or sexually explicit content</li>
+                <li>False or defamatory information</li>
+            </ul>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">3. Permanence</h3>
+            <p><strong>Once submitted, content is permanent.</strong> We do not guarantee removal of submissions.</p>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">4. Accuracy Disclaimer</h3>
+            <p><strong>We make no guarantees about the accuracy of submissions.</strong> For official military records, visit:</p>
+            <ul style="margin-left:1.5rem;">
+                <li><a href="https://www.arlingtoncemetery.mil/" target="_blank" style="color:#1a3a52;">Arlington National Cemetery</a></li>
+                <li><a href="https://vvmf.org/" target="_blank" style="color:#1a3a52;">Vietnam Veterans Memorial</a></li>
+                <li><a href="https://casualty.defense.gov/" target="_blank" style="color:#1a3a52;">DOD Casualty Search</a></li>
+            </ul>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">5. Limitation of Liability</h3>
+            <p>This memorial tribute is provided "AS IS" without warranties. We are not liable for inaccurate submissions, offensive content, or any damages from using this site.</p>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">6. Not Affiliated</h3>
+            <p>This memorial tribute is <strong>not affiliated with</strong> the U.S. Department of Defense, Arlington Cemetery, or any government agency.</p>
+        </div>
+    </div>
+
+    <!-- Disclaimer Modal -->
+    <div id="disclaimerModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; overflow-y:auto; padding:2rem;">
+        <div style="background:white; max-width:800px; margin:2rem auto; padding:2rem; border-radius:8px; font-family:'Lora',serif;">
+            <button onclick="closeModal('disclaimerModal')" style="float:right; background:#c41e3a; color:white; border:none; padding:0.5rem 1rem; border-radius:4px; cursor:pointer; font-weight:bold;">✕ Close</button>
+            <h2 style="font-family:'Cormorant Garamond',serif; color:#1a3a52; margin-bottom:1rem;">Important Disclaimer</h2>
+            
+            <div style="background:#fee; border:2px solid #c41e3a; padding:1.5rem; border-radius:6px; margin-bottom:1.5rem;">
+                <p style="margin:0; color:#c41e3a; font-weight:bold;">⚠️ This memorial tribute is not an official government resource.</p>
+            </div>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">About This Site</h3>
+            <p>This is a <strong>public community memorial</strong> where visitors submit tributes to honor those who served. Content is submitted by users and displayed as provided.</p>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">Accuracy of Information</h3>
+            <p><strong>We make no warranties about the accuracy of any submissions.</strong> For official military records, please consult:</p>
+            <ul style="margin-left:1.5rem;">
+                <li><a href="https://www.arlingtoncemetery.mil/" target="_blank" style="color:#1a3a52;">Arlington National Cemetery</a> - Official burial records</li>
+                <li><a href="https://vvmf.org/" target="_blank" style="color:#1a3a52;">Vietnam Veterans Memorial Fund</a> - Official Vietnam memorial</li>
+                <li><a href="https://casualty.defense.gov/" target="_blank" style="color:#1a3a52;">DOD Casualty Search</a> - Official military records</li>
+                <li><a href="https://heroeswork.org/" target="_blank" style="color:#1a3a52;">Medal of Honor Society</a> - Congressional Medal records</li>
+            </ul>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">Our Data Sources</h3>
+            <p>Historical memorials included on this site are sourced from public domain government records, including Arlington National Cemetery, Vietnam Veterans Memorial Fund, and published military records.</p>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">Not Official</h3>
+            <p>This memorial tribute is <strong>not an official government resource</strong> and is <strong>not affiliated with</strong>:</p>
+            <ul style="margin-left:1.5rem;">
+                <li>The U.S. Department of Defense</li>
+                <li>The Veterans Administration</li>
+                <li>Arlington National Cemetery</li>
+                <li>Any branch of the U.S. Military</li>
+                <li>Any government agency</li>
+            </ul>
+
+            <h3 style="color:#c41e3a; margin-top:1.5rem; font-size:1.1rem;">Purpose</h3>
+            <p>This site exists solely to honor those who served and gave their lives for our country. It is a community effort to preserve memory and show respect.</p>
+        </div>
+    </div>
+
+    <!-- Updated Footer with Legal Links -->
+    <footer style="background: rgba(26, 58, 82, 0.95); color: #f5f1e8; text-align: center; padding: 2rem; border-top: 3px solid #d4af37; margin-top: 3rem; font-size: 0.9rem; position: relative; z-index: 5;">
+        <p style="margin-bottom: 1rem;">
+            <span style="color: #d4af37; font-weight: 500; letter-spacing: 1px;">🇺🇸 We Remember • We Honor • We Never Forget 🇺🇸</span>
+        </p>
+        
+        <p style="margin-bottom: 1rem; font-size: 0.95rem;">
+            <a href="javascript:showModal('privacyModal')" style="color: #d4af37; text-decoration: none; cursor: pointer; margin: 0 0.8rem;">Privacy Policy</a>
+            •
+            <a href="javascript:showModal('termsModal')" style="color: #d4af37; text-decoration: none; cursor: pointer; margin: 0 0.8rem;">Terms of Service</a>
+            •
+            <a href="javascript:showModal('disclaimerModal')" style="color: #d4af37; text-decoration: none; cursor: pointer; margin: 0 0.8rem;">Disclaimer</a>
+        </p>
+        
+        <p style="margin: 0.8rem 0; font-size: 0.85rem; opacity: 0.9;">
+            <strong>Official Sources:</strong>
+            <a href="https://www.arlingtoncemetery.mil/" target="_blank" style="color: #d4af37; text-decoration: none; margin: 0 0.5rem;">Arlington Cemetery</a> •
+            <a href="https://vvmf.org/" target="_blank" style="color: #d4af37; text-decoration: none; margin: 0 0.5rem;">Vietnam Veterans Memorial</a> •
+            <a href="https://casualty.defense.gov/" target="_blank" style="color: #d4af37; text-decoration: none; margin: 0 0.5rem;">DOD Casualty Search</a>
+        </p>
+        
+        <p style="margin: 0.8rem 0; font-size: 0.8rem; opacity: 0.8;">
+            This memorial tribute is not affiliated with the U.S. Department of Defense or any government agency.<br>
+            Hosted on GitHub Pages • Database: Supabase
+        </p>
+    </footer>
+
+    <script>
+        // Modal functions
+        function showModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        // Close modal when clicking outside
+        window.addEventListener('click', function(event) {
+            ['privacyModal', 'termsModal', 'disclaimerModal'].forEach(modalId => {
+                const modal = document.getElementById(modalId);
+                if (event.target === modal) {
+                    modal.style.display = 'none';
+                    document.body.style.overflow = 'auto';
+                }
+            });
+        });
+    </script>
+
+    <style>
+        /* Modal styling */
+        #privacyModal,
+        #termsModal,
+        #disclaimerModal {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        #privacyModal a,
+        #termsModal a,
+        #disclaimerModal a {
+            color: #1a3a52;
+            text-decoration: underline;
+        }
+
+        #privacyModal a:hover,
+        #termsModal a:hover,
+        #disclaimerModal a:hover {
+            color: #c41e3a;
+        }
+
+        #privacyModal ul,
+        #termsModal ul,
+        #disclaimerModal ul {
+            margin: 0.5rem 0 0.5rem 1.5rem;
+        }
+
+        #privacyModal li,
+        #termsModal li,
+        #disclaimerModal li {
+            margin-bottom: 0.3rem;
+            line-height: 1.6;
+        }
+    </style>
+
+    <script>
+        // Supabase Configuration (Free tier - no credit card needed)
+        const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+        const SUPABASE_KEY = 'YOUR_ANON_KEY';
+        let supabase = null;
+
+        // Base memorials
+        const baseMemorials = [
+            {
+                name: "James Richard Farley",
+                branch: "U.S. Marine Corps",
+                rank: "Lance Corporal",
+                hometown: "Springfield, Illinois",
+                dates: "1946-1968",
+                image: "🎖️"
+            },
+            {
+                name: "Michael A. Novosel Sr.",
+                branch: "U.S. Army",
+                rank: "Major, Medal of Honor",
+                hometown: "Vanadium, Pennsylvania",
+                dates: "1922-1990",
+                image: "🏅"
+            },
+            {
+                name: "Patricia Ann Desipio",
+                branch: "U.S. Navy",
+                rank: "Petty Officer First Class",
+                hometown: "Johnstown, Pennsylvania",
+                dates: "1960-2000",
+                image: "⚓"
+            },
+            {
+                name: "Lynda Van Prooyen",
+                branch: "U.S. Army",
+                rank: "Private First Class",
+                hometown: "Adrian, Michigan",
+                dates: "1982-2004",
+                image: "🎖️"
+            },
+            {
+                name: "Joseph Francis Hamill",
+                branch: "U.S. Navy",
+                rank: "Pharmacist's Mate First Class",
+                hometown: "Brooklyn, New York",
+                dates: "1925-1944",
+                image: "🏅"
+            },
+            {
+                name: "Audie Leon Murphy",
+                branch: "U.S. Army",
+                rank: "Sergeant, Medal of Honor",
+                hometown: "Kingston, Texas",
+                dates: "1925-1971",
+                image: "🎖️"
+            }
+        ];
+
+        let communityMemorials = [];
+        const canvas = document.getElementById('memorialCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Initialize Supabase
+        async function initSupabase() {
+            try {
+                const { createClient } = supabase_js;
+                if (!supabase) {
+                    supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+                }
+                
+                // Test connection
+                const { data, error } = await supabase
+                    .from('memorials')
+                    .select('count')
+                    .limit(1);
+
+                if (error) {
+                    console.log('Supabase not configured. Using demo mode.');
+                    loadDemoMemorials();
+                } else {
+                    loadMemorials();
+                }
+            } catch (e) {
+                console.log('Demo mode: Add your Supabase credentials to enable shared database.');
+                loadDemoMemorials();
+            }
+        }
+
+        // Load from demo data
+        function loadDemoMemorials() {
+            communityMemorials = [];
+            displayMemorials();
+            resizeCanvas();
+            animate();
+        }
+
+        // Load from Supabase
+        async function loadMemorials() {
+            try {
+                const { data, error } = await supabase
+                    .from('memorials')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+
+                communityMemorials = data || [];
+                updateMemorialCount();
+                displayMemorials();
+            } catch (e) {
+                console.error('Error loading memorials:', e);
+                communityMemorials = [];
+                displayMemorials();
+            }
+        }
+
+        function updateMemorialCount() {
+            const total = baseMemorials.length + communityMemorials.length;
+            document.getElementById('memorialCount').textContent = `Total Honored: ${total}`;
+        }
+
+        // Initialize
+        async function init() {
+            resizeCanvas();
+            await initSupabase();
+            animate();
+            updateMemorialCount();
+        }
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Video playback
+        const DURATION_PER_MEMORIAL = 4000;
+        const TRANSITION_DURATION = 800;
+        let isPlaying = false;
+        let currentTime = 0;
+        let startTime = null;
+        let pausedTime = 0;
+
+        function animate(timestamp) {
+            if (!startTime) startTime = timestamp;
+            
+            if (isPlaying) {
+                currentTime = (timestamp - startTime) + pausedTime;
+            }
+
+            const allMemorials = [...baseMemorials, ...communityMemorials];
+            const TOTAL_DURATION = Math.max(allMemorials.length * DURATION_PER_MEMORIAL, 1);
+
+            if (currentTime > TOTAL_DURATION && isPlaying) {
+                currentTime = 0;
+                startTime = null;
+                pausedTime = 0;
+            }
+
+            draw(allMemorials);
+            updateProgress(allMemorials);
+            requestAnimationFrame(animate);
+        }
+
+        function draw(memorials) {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Background
+            const gradient = ctx.createLinearGradient(0, 0, w, h);
+            gradient.addColorStop(0, '#0a1628');
+            gradient.addColorStop(0.5, '#1a3a52');
+            gradient.addColorStop(1, '#0f2233');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, w, h);
+
+            // Pattern
+            ctx.fillStyle = 'rgba(212, 175, 55, 0.02)';
+            for (let i = 0; i < 5; i++) {
+                ctx.fillRect((currentTime * 0.05 + i * 200) % w, 0, 100, h);
+            }
+
+            const TOTAL_DURATION = memorials.length * DURATION_PER_MEMORIAL;
+            if (TOTAL_DURATION === 0) return;
+
+            const memorialIndex = Math.floor(currentTime / DURATION_PER_MEMORIAL) % memorials.length;
+            const timeInMemorial = currentTime % DURATION_PER_MEMORIAL;
+            const transitionProgress = Math.min(timeInMemorial / TRANSITION_DURATION, 1);
+
+            if (memorials[memorialIndex]) {
+                drawMemorial(memorials[memorialIndex], transitionProgress, w, h);
+            }
+
+            drawOverlay(memorials, memorialIndex);
+        }
+
+        function drawMemorial(memorial, progress, w, h) {
+            const alpha = Math.min(progress * 1.5, 1);
+            
+            ctx.save();
+            ctx.globalAlpha = alpha;
+
+            ctx.font = 'bold 140px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(memorial.image || '🇺🇸', w / 2, h * 0.25);
+
+            ctx.font = 'bold 52px "Cormorant Garamond", serif';
+            ctx.fillStyle = '#f5f1e8';
+            ctx.textAlign = 'center';
+            ctx.fillText(memorial.name, w / 2, h * 0.45);
+
+            ctx.font = '24px "Lora", serif';
+            ctx.fillStyle = '#d4af37';
+            const serviceText = memorial.rank ? memorial.rank + ' • ' : '';
+            ctx.fillText(serviceText + memorial.branch, w / 2, h * 0.55);
+
+            ctx.font = '20px "Lora", serif';
+            ctx.fillStyle = '#a0a0a0';
+            if (memorial.hometown) ctx.fillText(memorial.hometown, w / 2, h * 0.64);
+            const dateText = memorial.dates || '';
+            if (dateText) ctx.fillText(dateText, w / 2, h * 0.72);
+
+            ctx.restore();
+        }
+
+        function drawOverlay(memorials, index) {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.fillStyle = 'rgba(26, 58, 82, 0.8)';
+            ctx.fillRect(0, 0, w, 80);
+
+            ctx.font = 'bold 28px "Cormorant Garamond", serif';
+            ctx.fillStyle = '#f5f1e8';
+            ctx.textAlign = 'center';
+            ctx.fillText('🇺🇸 We Remember • We Honor • We Never Forget 🇺🇸', w / 2, 50);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.fillRect(0, h - 60, w, 60);
+
+            ctx.font = '16px "Lora", serif';
+            ctx.fillStyle = '#d4af37';
+            ctx.textAlign = 'center';
+            ctx.fillText(`Honoring the Fallen • ${index + 1} of ${memorials.length}`, w / 2, h - 20);
+        }
+
+        function togglePlay() {
+            const btn = document.getElementById('playBtn');
+            if (isPlaying) {
+                isPlaying = false;
+                pausedTime = currentTime;
+                btn.textContent = '▶ Play';
+            } else {
+                isPlaying = true;
+                startTime = null;
+                btn.textContent = '⏸ Pause';
+            }
+        }
+
+        function updateProgress(memorials) {
+            const TOTAL_DURATION = memorials.length * DURATION_PER_MEMORIAL;
+            if (TOTAL_DURATION === 0) return;
+            
+            const progress = (currentTime / TOTAL_DURATION) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+
+            const minutes = Math.floor(currentTime / 60000);
+            const seconds = Math.floor((currentTime % 60000) / 1000);
+            document.getElementById('timeDisplay').textContent = 
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        async function submitMemorial(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('name').value.trim();
+            const branch = document.getElementById('branch').value;
+            const rank = document.getElementById('rank').value.trim();
+            const hometown = document.getElementById('hometown').value.trim();
+            const story = document.getElementById('story').value.trim();
+
+            if (!name || !branch) {
+                showMessage('Please fill in name and military branch', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Adding...';
+
+            try {
+                const memorial = {
+                    name,
+                    branch,
+                    rank: rank || 'Service Member',
+                    hometown: hometown || 'USA',
+                    image: '🇺🇸',
+                    story
+                };
+
+                if (supabase) {
+                    // Save to Supabase
+                    const { error } = await supabase
+                        .from('memorials')
+                        .insert([memorial]);
+
+                    if (error) throw error;
+                } else {
+                    // Demo mode - add to local array
+                    communityMemorials.unshift(memorial);
+                }
+
+                showMessage(`✓ ${name} has been added to the memorial. Their memory will be honored here forever.`, 'success');
+                document.getElementById('memorialForm').reset();
+                
+                // Reload
+                if (supabase) {
+                    await loadMemorials();
+                } else {
+                    displayMemorials();
+                }
+                
+                updateMemorialCount();
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('Error adding memorial. Please try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '✚ Add to Memorial';
+            }
+        }
+
+        function displayMemorials() {
+            const container = document.getElementById('memorialsList');
+
+            if (communityMemorials.length === 0) {
+                container.innerHTML = '<div class="empty-message">Be the first to add a name. Honor someone who served.</div>';
+                return;
+            }
+
+            container.innerHTML = communityMemorials.slice(0, 10).map(memorial => `
+                <div class="memorial-item">
+                    <div class="memorial-name">${memorial.name}</div>
+                    <div class="memorial-detail">
+                        ${memorial.rank} • ${memorial.branch}
+                    </div>
+                    ${memorial.hometown ? `<div class="memorial-detail">${memorial.hometown}</div>` : ''}
+                    ${memorial.story ? `<div class="memorial-detail"><em>"${memorial.story.substring(0, 80)}${memorial.story.length > 80 ? '...' : ''}"</em></div>` : ''}
+                    <div class="memorial-branch">Community Memorial</div>
+                </div>
+            `).join('');
+        }
+
+        function showMessage(text, type) {
+            const container = document.getElementById('messageContainer');
+            const className = type === 'success' ? 'success-message' : 'error-message';
+            container.innerHTML = `<div class="${className}">${text}</div>`;
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+
+        // Start
+        init();
+    </script>
+</body>
+</html>
